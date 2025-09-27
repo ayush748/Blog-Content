@@ -1,39 +1,31 @@
-import React, { useContext } from "react";
-import Spinner from "./Spinner";
-import { AppContext } from "../Context/AppContext";
+import { useContext } from "react";
+import { AppContext } from "../context/AppContext";
+import BlogDetails from "./BlogDetails";
 
-const Blogs = () => {
-    // Consume
-    const { posts, loading } = useContext(AppContext);
-    console.log(posts);
+export default function Blogs() {
+  const { posts, loading } = useContext(AppContext);
+
+  if (loading) {
     return (
-        <div className="max-w-[620px] w-11/12 py-3 flex flex-col gap-y-7 my-[100px]">
-            {loading ? (
-                <Spinner />
-            ) : posts.length === 0 ? (
-                <div className="">
-                    <p className="">No Post Found</p>
-                </div>
-            ) : (
-                posts.map((post) => {
-                    return <div key={post.id} className="">
-                        <p className="font-bold text-sm ">{post.title}</p>
-                        <p className="text-[14px]">
-                            By <span className="italic">{post.author}</span> or{" "}
-                            <span className="underline font-bold">{post.category}</span>
-                        </p>
-                        <p className="text-[14px]">Posted on {post.date}</p>
-                        <p className="text-[16px] mt-[13px]">{post.content}</p>
-                        <div className="flex flex-wrap gap-x-2 items-center">
-                            {post.tags.map((tag, index) => {
-                                return <span key={index} className="text-xs font-semibold underline text-blue-700 cursor-pointer">#{tag}</span>;
-                            })}
-                        </div>
-                    </div>;
-                })
-            )}
-        </div>
+      <div className="min-h-[60vh] w-full flex justify-center items-center">
+        <p className="text-center font-bold text-3xl">Loading...</p>
+      </div>
     );
-};
+  }
 
-export default Blogs;
+  if (!posts.length) {
+    return (
+      <div className="min-h-[60vh] w-full flex justify-center items-center">
+        <p className="text-center font-bold text-3xl">No Blogs Found!</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-y-10 my-4">
+      {posts.map((post) => (
+        <BlogDetails key={post.id ?? Math.random()} post={post} />
+      ))}
+    </div>
+  );
+}

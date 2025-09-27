@@ -1,59 +1,62 @@
 import { createContext, useState } from "react";
 import { baseUrl } from "../baseUrl";
+import { useNavigate } from "react-router-dom";
 
-// Step1
 export const AppContext = createContext();
 
-function AppContextProvider({ children }) {
-    const [loading, setLoading] = useState(false);
-    const [posts, setPosts] = useState([])
-    const [page, setPage] = useState(1)
-    const [totalPages, setTotalPages] = useState(null);
+export default function AppContextProvider({ children }) {
+  const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const navigate = useNavigate();
 
-    // Data Filling
-    async function fetchBlogPosts(page = 1) {
-        setLoading(true)
-        let url = `${baseUrl}?page=${page}`;
-        try {
-            const result = await fetch(url);
-            const data = await result.json();
-            console.log(data)
-            setPage(data?.page);
-            setPosts(data?.posts);
-            setTotalPages(data?.totalPages);
-        }
-        catch (e) {
-            console.log("Error")
-            setPage(1);
-            setPosts([]);
-            setTotalPages(null);
-        }
-        setLoading(false);
+  const fetchBlogPosts = async (pageNumber = 1, tag = null, category = null) => {
+    setLoading(true);
+    let url = `${baseUrl}?page=${pageNumber}`;
+    if (tag) url += `&tag=${tag}`;
+    if (category) url += `&category=${category}`;
+
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+
+      if (!data.posts || data.posts.length === 0) throw new Error("No posts found");
+
+      setPage(data.page);
+      setPosts(data.posts);
+      setTotalPages(data.totalPages || 1);
+    } catch (error) {
+      console.error(error);
+      setPage(1);
+      setPosts([]);
+      setTotalPages(1);
+    } finally {
+      setLoading(false);
     }
+  };
 
+  const handlePageChange = (newPage) => {
+    setPage(newPage);
+    navigate(`?page=${newPage}`);
+  };
 
-    function handlerPageChange(page) {
-        setPage(page);
-        fetchBlogPosts(page);
-    }
-
-
-    const value = {
+  return (
+    <AppContext.Provider
+      value={{
         posts,
         setPosts,
+        loading,
+        setLoading,
         page,
         setPage,
         totalPages,
         setTotalPages,
-        loading,
-        setLoading,
-        handlerPageChange,
-        fetchBlogPosts
-    };
-
-    return <AppContext.Provider value={value}>
-        {children}
+        fetchBlogPosts,
+        handlePageChange,
+      }}
+    >
+      {children}
     </AppContext.Provider>
+  );
 }
-
-export default AppContextProvider;
